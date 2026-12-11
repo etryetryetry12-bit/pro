@@ -196,6 +196,62 @@
       background: var(--surface);
     }
 
+    .project-card--automation {
+      grid-column: 1 / -1;
+      min-height: 220px;
+    }
+
+    .automation-panels {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .automation-panel {
+      min-width: 0;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--background);
+    }
+
+    .automation-panel h4 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+      font-weight: 680;
+      letter-spacing: -0.02em;
+    }
+
+    .automation-news,
+    .automation-meal {
+      display: grid;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .automation-news a {
+      display: block;
+      color: var(--text);
+      font-size: 0.9375rem;
+      line-height: 1.4;
+      text-decoration: none;
+    }
+
+    .automation-news a:hover,
+    .automation-news a:focus-visible {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .automation-meal li {
+      color: var(--muted);
+      font-size: 0.9375rem;
+      line-height: 1.45;
+    }
+
     .project-number {
       color: var(--muted);
       font-size: 0.875rem;
@@ -306,6 +362,14 @@
         grid-template-columns: 1fr;
       }
 
+      .project-card--automation {
+        grid-column: auto;
+      }
+
+      .automation-panels {
+        grid-template-columns: 1fr;
+      }
+
       .project-card {
         min-height: 168px;
       }
@@ -387,9 +451,12 @@
   </div>
 
   <script>
+    // Apps Script 웹 앱의 /exec 주소를 여기에 넣습니다.
+    const notificationApiUrl = "";
+
     // 프로젝트를 추가하거나 수정할 때 이 배열만 고칩니다.
     const projects = [
-      { title: "뉴스 자동화 알림", description: "프로젝트 내용을 준비하고 있습니다.", status: "준비 중" },
+      { title: "뉴스 자동화 알림", description: "" },
       { title: "일정공부 앱", description: "프로젝트 내용을 준비하고 있습니다.", status: "준비 중" },
       { title: "MCP", description: "프로젝트 내용을 준비하고 있습니다.", status: "준비 중" },
       { title: "API 앱", description: "프로젝트 내용을 준비하고 있습니다.", status: "준비 중" },
@@ -398,7 +465,123 @@
 
     const projectGrid = document.querySelector("#project-grid");
 
+    function createAutomationCard(project, index) {
+      const card = document.createElement("article");
+      card.className = "project-card project-card--automation";
+      card.setAttribute("aria-live", "polite");
+
+      const content = document.createElement("div");
+      const number = document.createElement("span");
+      number.className = "project-number";
+      number.textContent = String(index + 1).padStart(2, "0");
+
+      const title = document.createElement("h3");
+      title.textContent = project.title;
+
+      const panels = document.createElement("div");
+      panels.className = "automation-panels";
+
+      content.append(number, title, panels);
+      card.append(content);
+      return { card, panels };
+    }
+
+    function getLunchSection(data) {
+      const sections = Array.isArray(data.additionalSections)
+        ? data.additionalSections
+        : [];
+
+      return sections.find((section) => {
+        const label = String(section.title || section.type || "");
+        return label.includes("급식") || label.toLowerCase().includes("lunch");
+      }) || data.todayLunch || data.lunch || data.meal || null;
+    }
+
+    function getMealItems(section) {
+      if (!section) return [];
+      if (Array.isArray(section)) return section;
+      if (Array.isArray(section.items)) return section.items;
+      if (Array.isArray(section.menus)) return section.menus;
+      if (Array.isArray(section.menu)) return section.menu;
+      if (typeof section.menu === "string") return [section.menu];
+      if (typeof section.content === "string") return [section.content];
+      return [];
+    }
+
+    function addNewsPanel(panels, news) {
+      if (!Array.isArray(news) || news.length === 0) return;
+
+      const panel = document.createElement("section");
+      panel.className = "automation-panel";
+
+      const heading = document.createElement("h4");
+      heading.textContent = "최근 뉴스";
+
+      const list = document.createElement("ul");
+      list.className = "automation-news";
+
+      news.slice(0, 3).forEach((item) => {
+        if (!item || !item.title || !item.link) return;
+        const listItem = document.createElement("li");
+        const link = document.createElement("a");
+        link.href = item.link;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = item.title;
+        listItem.append(link);
+        list.append(listItem);
+      });
+
+      if (list.children.length === 0) return;
+      panel.append(heading, list);
+      panels.append(panel);
+    }
+
+    function addMealPanel(panels, section) {
+      const items = getMealItems(section).filter(Boolean);
+      if (items.length === 0) return;
+
+      const panel = document.createElement("section");
+      panel.className = "automation-panel";
+
+      const heading = document.createElement("h4");
+      heading.textContent = "오늘 급식";
+
+      const list = document.createElement("ul");
+      list.className = "automation-meal";
+
+      items.forEach((item) => {
+        const listItem = document.createElement("li");
+        listItem.textContent = String(item).replace(/<br\s*\/?>/gi, "\n");
+        list.append(listItem);
+      });
+
+      panel.append(heading, list);
+      panels.append(panel);
+    }
+
+    async function loadNotificationData(panelContainer) {
+      if (!notificationApiUrl) return;
+
+      try {
+        const response = await fetch(notificationApiUrl, { cache: "no-store" });
+        if (!response.ok) return;
+        const data = await response.json();
+        addNewsPanel(panelContainer, data.news);
+        addMealPanel(panelContainer, getLunchSection(data));
+      } catch (error) {
+        // 자료가 없거나 주소에 연결되지 않으면 빈 영역으로 둡니다.
+      }
+    }
+
     projects.forEach((project, index) => {
+      if (project.title === "뉴스 자동화 알림") {
+        const automation = createAutomationCard(project, index);
+        projectGrid.append(automation.card);
+        loadNotificationData(automation.panels);
+        return;
+      }
+
       const card = document.createElement("article");
       card.className = "project-card";
 
