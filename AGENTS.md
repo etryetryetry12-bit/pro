@@ -47,6 +47,7 @@
 - 기술 스택: 설치 없이 HTML, CSS, JavaScript를 사용한다.
 - 프로젝트 카드는 JavaScript의 한 데이터 배열에서 생성한다.
 - 화면은 정적 HTML 한 장을 기준으로 구성한다.
+- 첫 화면 캐릭터 이미지는 `assets/portfolio-character.png`로 관리한다.
 - PWA 구성은 `manifest.webmanifest`, `service-worker.js`, `icons/`의 아이콘 파일로 관리한다.
 - GitHub Pages의 `/pro/` 하위 경로를 기준으로 매니페스트와 서비스 워커 경로를 작성한다.
 - 도구나 패키지를 설치할 때는 무엇을 왜 설치하는지 설명하고 승인을 받은 뒤 설치한다.

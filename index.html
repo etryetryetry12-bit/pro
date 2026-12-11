@@ -91,6 +91,21 @@
       background: var(--surface);
     }
 
+    .hero-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 220px;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .hero-character {
+      display: block;
+      width: 100%;
+      max-width: 220px;
+      height: auto;
+      margin: 0 auto;
+    }
+
     .hero h1 {
       max-width: 620px;
       margin: 0 0 12px;
@@ -260,6 +275,15 @@
         padding: 24px 20px;
       }
 
+      .hero-layout {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
+      .hero-character {
+        width: min(58vw, 190px);
+      }
+
       .hero h1 {
         font-size: clamp(2rem, 12vw, 3rem);
       }
@@ -310,18 +334,24 @@
 
     <main>
       <section class="hero" aria-labelledby="intro-title">
-        <h1 id="intro-title">이현서</h1>
-        <p class="intro">AI로 필요한 것을 직접 만드는 이현서</p>
+        <div class="hero-layout">
+          <div>
+            <h1 id="intro-title">이현서</h1>
+            <p class="intro">AI로 필요한 것을 직접 만드는 이현서</p>
 
-        <div class="meta" aria-label="과정 정보">
-          <div class="meta-item">
-            <span class="meta-label">과정 이름</span>
-            <span class="meta-value">[과정 이름]</span>
+            <div class="meta" aria-label="과정 정보">
+              <div class="meta-item">
+                <span class="meta-label">과정 이름</span>
+                <span class="meta-value">[과정 이름]</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">기간</span>
+                <span class="meta-value">[기간]</span>
+              </div>
+            </div>
           </div>
-          <div class="meta-item">
-            <span class="meta-label">기간</span>
-            <span class="meta-value">[기간]</span>
-          </div>
+
+          <img class="hero-character" src="./assets/portfolio-character.png" alt="주황색 헤드폰을 쓰고 손을 흔드는 캐릭터">
         </div>
       </section>
 
@@ -401,4 +431,3 @@
   </script>
 </body>
 </html>
-
