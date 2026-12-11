@@ -560,18 +560,27 @@
       panels.append(panel);
     }
 
-    async function loadNotificationData(panelContainer) {
+    function loadNotificationData(panelContainer) {
       if (!notificationApiUrl) return;
 
-      try {
-        const response = await fetch(notificationApiUrl, { cache: "no-store" });
-        if (!response.ok) return;
-        const data = await response.json();
+      const callbackName = "receivePortfolioNotification_" + Date.now();
+      const script = document.createElement("script");
+      const separator = notificationApiUrl.includes("?") ? "&" : "?";
+
+      const cleanup = () => {
+        delete window[callbackName];
+        script.remove();
+      };
+
+      window[callbackName] = (data) => {
         addNewsPanel(panelContainer, data.news);
         addMealPanel(panelContainer, getLunchSection(data));
-      } catch (error) {
-        // 자료가 없거나 주소에 연결되지 않으면 빈 영역으로 둡니다.
-      }
+        cleanup();
+      };
+
+      script.src = notificationApiUrl + separator + "callback=" + callbackName;
+      script.onerror = cleanup;
+      document.body.append(script);
     }
 
     projects.forEach((project, index) => {
