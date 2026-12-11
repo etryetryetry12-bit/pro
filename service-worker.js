@@ -1,4 +1,4 @@
-const CACHE_NAME = "portfolio-shell-v1";
+const CACHE_NAME = "portfolio-shell-v2";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -30,6 +30,24 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+
+  const isPageRequest = event.request.mode === "navigate" ||
+    new URL(event.request.url).pathname.endsWith("/index.html");
+
+  if (isPageRequest) {
+    event.respondWith(
+      fetch(event.request)
+        .then((networkResponse) => {
+          const responseCopy = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(event.request, responseCopy);
+          });
+          return networkResponse;
+        })
+        .catch(() => caches.match(event.request))
+    );
+    return;
+  }
 
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
