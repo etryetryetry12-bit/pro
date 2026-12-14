@@ -664,14 +664,14 @@
 
           <div class="form-field">
             <label for="contact-message">내용</label>
-            <textarea id="contact-message" name="message" required></textarea>
+            <textarea id="contact-message" name="message" maxlength="500" required></textarea>
           </div>
 
           <div class="contact-actions">
             <button class="button button--primary" type="submit">카톡으로 문의</button>
-            <button class="button button--secondary" type="button" disabled aria-describedby="email-notice">이메일 알림 보내기</button>
+            <button class="button button--secondary" id="email-submit" type="button" aria-describedby="email-notice">이메일 알림 보내기</button>
           </div>
-          <p class="contact-status" id="email-notice">이메일 알림 보내기는 다음 단계에서 연결할 예정입니다.</p>
+          <p class="contact-status" id="email-notice">입력한 내용이 시트에 저장되고 이메일 알림으로 전송됩니다.</p>
           <p class="contact-status" id="contact-status" role="status" aria-live="polite"></p>
         </form>
       </section>
@@ -696,6 +696,8 @@
   <script>
     // Apps Script 웹 앱의 /exec 주소를 여기에 넣습니다.
     const notificationApiUrl = "https://script.google.com/macros/s/AKfycbyuxCqdATlmA5FE8yMa6chEm43gN5czGDPeaTGZMx8oq6K7CMDiuab2GSV7KDhxOt8CSQ/exec";
+    // 문의 저장용 Apps Script 웹 앱을 배포한 뒤 /exec 주소를 넣습니다.
+    const contactApiUrl = "";
 
     // 프로젝트를 추가하거나 수정할 때 이 배열만 고칩니다.
     const projects = [
@@ -709,6 +711,7 @@
     const projectGrid = document.querySelector("#project-grid");
     const contactForm = document.querySelector("#contact-form");
     const contactStatus = document.querySelector("#contact-status");
+    const emailSubmit = document.querySelector("#email-submit");
     const kakaoChatUrl = "https://open.kakao.com/o/shKaDn1i";
 
     function copyText(text) {
@@ -756,6 +759,45 @@
           : "문의 내용은 복사되었지만 새 창이 차단되었습니다. 브라우저에서 팝업을 허용해 주세요.";
       } catch (error) {
         contactStatus.textContent = "내용을 자동으로 복사하지 못했습니다. 입력 내용을 직접 복사해 주세요.";
+      }
+    });
+
+    emailSubmit.addEventListener("click", async () => {
+      if (!contactApiUrl) {
+        contactStatus.textContent = "문의 저장용 Apps Script 웹 앱 주소를 먼저 설정해 주세요.";
+        return;
+      }
+
+      if (!contactForm.reportValidity()) return;
+
+      const formData = new FormData(contactForm);
+      emailSubmit.disabled = true;
+      emailSubmit.textContent = "전송 중...";
+      contactStatus.textContent = "문의 내용을 전송하고 있습니다.";
+
+      try {
+        const response = await fetch(contactApiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+          body: new URLSearchParams({
+            name: String(formData.get("name")),
+            inquiryType: String(formData.get("type")),
+            content: String(formData.get("message"))
+          })
+        });
+        const result = await response.json();
+
+        if (!response.ok || !result.ok) {
+          throw new Error(result.message || "request failed");
+        }
+
+        contactStatus.textContent = "전송됨";
+        contactForm.reset();
+      } catch (error) {
+        contactStatus.textContent = "전송에 실패했습니다. 잠시 후 다시 시도해 주세요.";
+      } finally {
+        emailSubmit.disabled = false;
+        emailSubmit.textContent = "이메일 알림 보내기";
       }
     });
 
